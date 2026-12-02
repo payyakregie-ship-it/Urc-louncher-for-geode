@@ -1,0 +1,9 @@
+{
+  "geode": ">=5.0.0",
+  "gd": "2.2081",
+  "id": "urclaim222.launcher",
+  "name": "URCLAIM Launcher",
+  "version": "1.0.0",
+  "developer": "URCLAIM222",
+  "description": "An in-game URCLAIM hub for Geometry Dash."
+}
