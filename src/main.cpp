@@ -49,7 +49,9 @@ namespace {
 }
 
 class $modify(URCLAIMMenuLayer, MenuLayer) {
-    CCMenu* m_providerMenu = nullptr;
+    struct Fields {
+        CCMenu* providerMenu = nullptr;
+    };
 
     bool init() {
         if (!MenuLayer::init()) return false;
@@ -69,8 +71,8 @@ class $modify(URCLAIMMenuLayer, MenuLayer) {
         addRightButton("MY MODS", menu_selector(URCLAIMMenuLayer::onMyMods), winSize.height * 0.56f);
         addRightButton("AI MAKER", menu_selector(URCLAIMMenuLayer::onAIMaker), winSize.height * 0.44f);
 
-        m_providerMenu = CCMenu::create();
-        if (m_providerMenu) {
+        m_fields->providerMenu = CCMenu::create();
+        if (m_fields->providerMenu) {
             const char* labels[] = {"OPENAI", "GEMINI", "FLEX AI"};
             SEL_MenuHandler selectors[] = {
                 menu_selector(URCLAIMMenuLayer::onOpenAI),
@@ -81,13 +83,13 @@ class $modify(URCLAIMMenuLayer, MenuLayer) {
                 auto button = makeButton(labels[i], this, selectors[i]);
                 if (button) {
                     button->setPosition({0.f, -static_cast<float>(i) * 32.f});
-                    m_providerMenu->addChild(button);
+                    m_fields->providerMenu->addChild(button);
                 }
             }
-            m_providerMenu->setPosition({winSize.width - 62.f, winSize.height * 0.34f});
-            m_providerMenu->setID("urclaim-ai-provider-menu");
-            m_providerMenu->setVisible(false);
-            this->addChild(m_providerMenu, 101);
+            m_fields->providerMenu->setPosition({winSize.width - 62.f, winSize.height * 0.34f});
+            m_fields->providerMenu->setID("urclaim-ai-provider-menu");
+            m_fields->providerMenu->setVisible(false);
+            this->addChild(m_fields->providerMenu, 101);
         }
         return true;
     }
@@ -96,11 +98,11 @@ class $modify(URCLAIMMenuLayer, MenuLayer) {
     void onMyMods(CCObject*) { showInstalledMods(); }
 
     void onAIMaker(CCObject*) {
-        if (!m_providerMenu) {
+        if (!m_fields->providerMenu) {
             FLAlertLayer::create("AI MAKER", "Provider menu could not be created.", "Close")->show();
             return;
         }
-        m_providerMenu->setVisible(!m_providerMenu->isVisible());
+        m_fields->providerMenu->setVisible(!m_fields->providerMenu->isVisible());
         FLAlertLayer::create(
             "AI MAKER",
             fmt::format("Selected provider: {}\\n\\nChoose OPENAI, GEMINI, or FLEX AI from the menu. "
@@ -118,7 +120,7 @@ class $modify(URCLAIMMenuLayer, MenuLayer) {
                         provider),
             "OK"
         )->show();
-        if (m_providerMenu) m_providerMenu->setVisible(false);
+        if (m_fields->providerMenu) m_fields->providerMenu->setVisible(false);
     }
 
     void onOpenAI(CCObject*) { saveProvider("OpenAI"); }
