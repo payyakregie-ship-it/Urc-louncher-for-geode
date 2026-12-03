@@ -1,0 +1,77 @@
+name: Build AI-generated URCLAIM Geode mod
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_b64:
+        description: Base64-encoded src/main.cpp (generated C++ source)
+        required: true
+        type: string
+      mod_id:
+        description: Geode mod ID
+        required: true
+        type: string
+      mod_name:
+        description: Mod display name
+        required: true
+        type: string
+      mod_description:
+        description: Mod description
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout build template
+        uses: actions/checkout@v4
+
+      - name: Validate and create Geode project
+        env:
+          SOURCE_B64: ${{ inputs.source_b64 }}
+          MOD_ID: ${{ inputs.mod_id }}
+          MOD_NAME: ${{ inputs.mod_name }}
+          MOD_DESCRIPTION: ${{ inputs.mod_description }}
+        run: |
+          set -euo pipefail
+          [[ "$MOD_ID" =~ ^[a-z0-9_-]+\.[a-z0-9_-]+$ ]] || { echo "Invalid Geode mod ID"; exit 1; }
+          [[ ${#SOURCE_B64} -le 60000 ]] || { echo "Source is too large"; exit 1; }
+          mkdir -p src
+          printf '%s' "$SOURCE_B64" | base64 -d > src/main.cpp
+          test -s src/main.cpp
+          cat > mod.json <<EOF
+          {
+            "geode": "5.11.2",
+            "gd": { "android": "2.2081" },
+            "id": "$MOD_ID",
+            "name": "$MOD_NAME",
+            "version": "1.0.0",
+            "developer": "URCLAIM Creator",
+            "description": "$MOD_DESCRIPTION"
+          }
+          EOF
+          cat > CMakeLists.txt <<'EOF'
+          cmake_minimum_required(VERSION 3.21)
+          project(urclaim_generated_mod)
+          find_package(Geode REQUIRED)
+          add_library(urclaim_generated_mod SHARED src/main.cpp)
+          setup_geode_mod(urclaim_generated_mod)
+          EOF
+
+      - name: Compile Android32 Geode mod
+        uses: geode-sdk/build-geode-mod@main
+        with:
+          target: Android32
+
+      - name: Upload executable Geode mod
+        uses: actions/upload-artifact@v4
+        with:
+          name: URCLAIM-EXECUTABLE-GEODE-MOD
+          path: build/*.geode
+          if-no-files-found: error
+          retention-days: 7
