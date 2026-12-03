@@ -44,17 +44,21 @@ jobs:
           mkdir -p src
           printf '%s' "$SOURCE_B64" | base64 -d > src/main.cpp
           test -s src/main.cpp
-          cat > mod.json <<EOF
-          {
-            "geode": "5.11.2",
-            "gd": { "android": "2.2081" },
-            "id": "$MOD_ID",
-            "name": "$MOD_NAME",
-            "version": "1.0.0",
-            "developer": "URCLAIM Creator",
-            "description": "$MOD_DESCRIPTION"
+          export MOD_ID MOD_NAME MOD_DESCRIPTION
+          python3 - <<'PY'
+          import json, os
+          manifest = {
+              "geode": "5.11.2",
+              "gd": {"android": "2.2081"},
+              "id": os.environ["MOD_ID"],
+              "name": os.environ["MOD_NAME"][:80],
+              "version": "1.0.0",
+              "developer": "URCLAIM Creator",
+              "description": os.environ["MOD_DESCRIPTION"][:200]
           }
-          EOF
+          with open("mod.json", "w", encoding="utf-8") as f:
+              json.dump(manifest, f, ensure_ascii=False, indent=2)
+          PY
           cat > CMakeLists.txt <<'EOF'
           cmake_minimum_required(VERSION 3.21)
           project(urclaim_generated_mod)
